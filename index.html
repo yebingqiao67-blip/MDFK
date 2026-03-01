@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>高雄單車神隊友</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+    <style>
+        body { margin: 0; padding: 0; font-family: sans-serif; }
+        #map { height: 100vh; width: 100vw; }
+        .ui-panel {
+            position: fixed; top: 10px; left: 10px; right: 10px;
+            background: rgba(255,255,255,0.95); padding: 12px; border-radius: 12px;
+            z-index: 1000; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        input { width: 100%; padding: 10px; margin-bottom: 5px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
+        .traffic-light {
+            position: fixed; bottom: 100px; right: 15px;
+            background: #222; color: white; padding: 10px; border-radius: 10px;
+            z-index: 1000; text-align: center; width: 70px;
+        }
+        .report-btn {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+            width: 85%; height: 55px; background: #ff3b30; color: white;
+            border: none; border-radius: 30px; font-size: 18px; font-weight: bold; z-index: 1000;
+        }
+        .leaflet-routing-container { display: none; }
+    </style>
+</head>
+<body>
+    <div class="ui-panel">
+        <input type="text" id="start" placeholder="起點 (預設: 高雄車站)">
+        <input type="text" id="end" placeholder="🏁 終點 (例如: 駁二)">
+        <button onclick="calculateRoute()" style="width:100%; padding:10px; background:#2ecc71; color:white; border:none; border-radius:5px; font-weight:bold;">開始安全導航</button>
+    </div>
+    <div class="traffic-light">
+        <div id="l-color" style="width:20px; height:20px; border-radius:50%; background:#ff4d4d; margin:0 auto 5px;"></div>
+        <b id="timer">45</b>s
+    </div>
+    <div id="map"></div>
+    <button class="report-btn" onclick="alert('感謝！路況已紀錄。')">⚠️ 回報坑洞/危險</button>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+    <script>
+        var map = L.map('map').setView([22.6273, 120.3014], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        var routing = L.Routing.control({waypoints: [], lineOptions: {styles: [{color:'#2ecc71', weight:6}]}, routeWhileDragging: true}).addTo(map);
+        var sec = 45; setInterval(() => { if(sec>0) sec--; else sec=45; document.getElementById('timer').innerText = sec; }, 1000);
+        async function getC(addr) { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addr+" 高雄")}`); const d = await r.json(); return d.length>0 ? L.latLng(d[0].lat, d[0].lon) : null; }
+        async function calculateRoute() { 
+            const s = await getC(document.getElementById('start').value || "高雄車站"); 
+            const e = await getC(document.getElementById('end').value);
+            if(s && e) { routing.setWaypoints([s, e]); map.fitBounds([s, e]); }
+        }
+    </script>
+</body>
+</html>
